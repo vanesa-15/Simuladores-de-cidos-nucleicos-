@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Espectrofotométrico: Curva de Calibrado de ARN (Reacción de Orcinol)</title>
+  <style>
+    :root {
+      --bg-page: #f4f7f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef3f7;
+      --text-main: #1b2631;
+      --text-muted: #4a5a6a;
+      --primary: #0f5c6e;
+      --primary-hover: #0a4250;
+      --accent: #1e824c;
+      --warning: #b94a00;
+      --border: #cbd6e2;
+      --canvas-grid: #e2e8f0;
+      --canvas-axis: #334155;
+      --curve-color: #0f5c6e;
+      --point-std: #1e824c;
+      --point-sample: #c0392b;
+      --font-scale: 1;
+      --radius: 10px;
+      --shadow: 0 4px 12px rgba(15, 40, 60, 0.08);
+    }
+
+    body.high-contrast {
+      --bg-page: #000000;
+      --bg-card: #111111;
+      --bg-subtle: #1c1c1c;
+      --text-main: #ffffff;
+      --text-muted: #e0e0e0;
+      --primary: #ffd700;
+      --primary-hover: #ffea70;
+      --accent: #00ff88;
+      --warning: #ff8c00;
+      --border: #ffffff;
+      --canvas-grid: #333333;
+      --canvas-axis: #ffffff;
+      --curve-color: #ffd700;
+      --point-std: #00ff88;
+      --point-sample: #ff4d4d;
+      --shadow: none;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: calc(16px * var(--font-scale));
+      line-height: 1.55;
+      padding: 1.25rem;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-title h1 {
+      font-size: calc(1.45rem * var(--font-scale));
+      color: var(--primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .header-title p {
+      font-size: calc(0.95rem * var(--font-scale));
+      color: var(--text-muted);
+    }
+
+    .a11y-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: calc(0.9rem * var(--font-scale));
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border-radius: 6px;
+      border: 2px solid var(--primary);
+      background-color: var(--bg-card);
+      color: var(--primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, button:focus-visible {
+      background-color: var(--primary);
+      color: var(--bg-card);
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    body.high-contrast button {
+      background-color: #000000;
+      color: #ffd700;
+      border-color: #ffd700;
+    }
+
+    body.high-contrast button:hover, body.high-contrast button:focus-visible {
+      background-color: #ffd700;
+      color: #000000;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--bg-card);
+    }
+
+    body.high-contrast .btn-primary {
+      background-color: #ffd700;
+      color: #000000;
+    }
+
+    .epistemic-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .epistemic-content {
+      margin-top: 0.85rem;
+      padding: 1rem;
+      background-color: var(--bg-subtle);
+      border-left: 4px solid var(--primary);
+      border-radius: 4px;
+      display: none;
+    }
+
+    .epistemic-content.open {
+      display: block;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+
+    .card h2 {
+      font-size: calc(1.2rem * var(--font-scale));
+      color: var(--primary);
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .formula-banner {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+
+    .formula-main {
+      font-size: calc(1.35rem * var(--font-scale));
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+    }
+
+    .formula-legend {
+      font-size: calc(0.88rem * var(--font-scale));
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    .control-group {
+      margin-bottom: 1.35rem;
+      padding: 1rem;
+      background-color: var(--bg-subtle);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .control-header label {
+      font-weight: 700;
+      font-size: calc(0.98rem * var(--font-scale));
+    }
+
+    .value-badge {
+      font-weight: 700;
+      font-size: calc(1rem * var(--font-scale));
+      color: var(--primary);
+      background-color: var(--bg-card);
+      padding: 0.15rem 0.6rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 10px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0.4rem 0;
+    }
+
+    .range-limits {
+      display: flex;
+      justify-content: space-between;
+      font-size: calc(0.82rem * var(--font-scale));
+      color: var(--text-muted);
+    }
+
+    .wavelength-indicator {
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: calc(0.88rem * var(--font-scale));
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+
+    .status-optimal {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .status-suboptimal {
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .readout-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+
+    .readout-label {
+      font-size: calc(0.82rem * var(--font-scale));
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .readout-val {
+      font-size: calc(1.2rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .canvas-wrapper {
+      width: 100%;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      font-size: calc(0.88rem * var(--font-scale));
+      margin-bottom: 1rem;
+      padding: 0.5rem 0.75rem;
+      background-color: var(--bg-subtle);
+      border-radius: 6px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+      font-size: calc(0.9rem * var(--font-scale));
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.7rem;
+      text-align: center;
+    }
+
+    th {
+      background-color: var(--bg-subtle);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .tube-preview {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-title">
+        <h1>Simulador Espectrofotométrico: Cuantificación de ARN (Reacción de Orcinol)</h1>
+        <p>Química Biológica — 3.º Año de Bioquímica | Ley de Lambert y Beer</p>
+      </div>
+      <div class="a11y-toolbar" role="region" aria-label="Controles de accesibilidad visual">
+        <button type="button" id="btnContrast" aria-pressed="false">Alto Contraste</button>
+        <button type="button" id="btnFontDec" aria-label="Reducir tamaño de letra">A−</button>
+        <button type="button" id="btnFontReset" aria-label="Restablecer tamaño de letra">A</button>
+        <button type="button" id="btnFontInc" aria-label="Aumentar tamaño de letra">A+</button>
+      </div>
+    </header>
+
+    <section class="epistemic-box" aria-label="Transparencia epistemológica">
+      <button type="button" id="btnLimits" aria-expanded="false" aria-controls="limitsPanel">
+        Límites del Modelo
+      </button>
+      <div id="limitsPanel" class="epistemic-content" role="region">
+        <p>
+          <strong>Alcance y restricciones de este simulador:</strong> Este es un modelo simplificado para calcular la concentración de una muestra problema de una sustancia que cumple con la ley de Lambert y Beer, que no incluye ejemplos que caen por fuera de esta relación.
+        </p>
+        <p style="margin-top: 0.5rem;">
+          En la práctica real de laboratorio con la reacción de Bial (orcinol en HCl concentrado y FeCl<sub>3</sub>), las desviaciones instrumentales o químicas (concentraciones excesivas de pentosa, turbidez residual, interferencia de hexosas o polisacáridos no eliminados) pueden provocar pérdida de linealidad. Aquí se modela estrictamente el comportamiento ideal proporcional.
+        </p>
+      </div>
+    </section>
+
+    <main class="grid-layout">
+      <!-- TABLERO DE COMANDO -->
+      <section class="card" aria-labelledby="panel-controls-title">
+        <h2 id="panel-controls-title">Tablero de Comando</h2>
+
+        <div class="formula-banner">
+          <div class="formula-main">A = a · b · c</div>
+          <div class="formula-legend">
+            <strong>A:</strong> Absorbancia | <strong>a:</strong> Absortividad específica (ml · &mu;g<sup>&minus;1</sup> · cm<sup>&minus;1</sup>) | <strong>b:</strong> Paso óptico = 1 cm | <strong>c:</strong> Concentración (&mu;g/ml de ribosa)
+          </div>
+        </div>
+
+        <!-- Deslizador 1 -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="sliderWavelength">1. Longitud de onda (&lambda;)</label>
+            <span class="value-badge" id="valWavelength">665 nm</span>
+          </div>
+          <input type="range" id="sliderWavelength" min="350" max="700" step="5" value="665" />
+          <div class="range-limits">
+            <span>350 nm (UV cercano)</span>
+            <span>665 nm (Óptimo verde)</span>
+            <span>700 nm (Rojo lejano)</span>
+          </div>
+          <div id="wavelengthFeedback" class="wavelength-indicator status-optimal">
+            Longitud de onda óptima de absorción del complejo verde de furfural-orcinol (665 nm). Absortividad específica máxima: a = 0.0480 ml·&mu;g<sup>&minus;1</sup>·cm<sup>&minus;1</sup>.
+          </div>
+        </div>
+
+        <!-- Deslizador 2 -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="sliderConc">2. Concentración de solución de pentosa (c)</label>
+            <span class="value-badge" id="valConc">10.0 &mu;g/ml</span>
+          </div>
+          <input type="range" id="sliderConc" min="0" max="30" step="0.5" value="10" />
+          <div class="range-limits">
+            <span>0 &mu;g/ml (Blanco)</span>
+            <span>15 &mu;g/ml</span>
+            <span>30 &mu;g/ml de ribosa</span>
+          </div>
+          <div class="actions-row">
+            <button type="button" id="btnAddPoint" class="btn-primary">Registrar punto en curva</button>
+            <button type="button" id="btnLoadTP">Cargar testigos del TP (2, 5, 10, 15)</button>
+            <button type="button" id="btnClearPoints">Limpiar curva</button>
+          </div>
+        </div>
+
+        <!-- Deslizador 3 -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="sliderSampleAbs">3. Absorbancia de muestra biológica con ARN (A<sub>muestra</sub>)</label>
+            <span class="value-badge" id="valSampleAbs">0.480</span>
+          </div>
+          <input type="range" id="sliderSampleAbs" min="0.200" max="0.800" step="0.005" value="0.480" />
+          <div class="range-limits">
+            <span>0.200</span>
+            <span>0.500</span>
+            <span>0.800</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUALIZACIÓN Y RESULTADOS -->
+      <section class="card" aria-labelledby="panel-results-title">
+        <h2 id="panel-results-title">Curva de Calibrado y Determinación Analítica</h2>
+
+        <div class="readout-grid">
+          <div class="readout-box">
+            <div class="readout-label">Absortividad específica (a)</div>
+            <div class="readout-val" id="outAlpha">0.0480</div>
+          </div>
+          <div class="readout-box">
+            <div class="readout-label">Absorbancia patrón (A = a·b·c)</div>
+            <div class="readout-val" id="outStdAbs">0.480</div>
+          </div>
+          <div class="readout-box">
+            <div class="readout-label">Conc. muestra (c = A / (a·b))</div>
+            <div class="readout-val" id="outSampleConc">10.00 &mu;g/ml</div>
+          </div>
+          <div class="readout-box">
+            <div class="readout-label">Coloración en cubeta</div>
+            <div class="readout-val">
+              <span id="tubeSwatch" class="tube-preview" aria-hidden="true"></span>
+              <span id="tubeLabel" style="font-size: 0.85em; margin-left: 6px;">Verde medio</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="calibrationCanvas" width="680" height="400" role="img" aria-label="Gráfico cartesiano de Absorbancia en función de la Concentración de ribosa en microgramos por mililitro"></canvas>
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--curve-color);"></span>
+            <span>Recta teórica A = a · b · c</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--point-std);"></span>
+            <span>Patrones registrados</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--point-sample);"></span>
+            <span>Interpolación muestra biológica</span>
+          </div>
+        </div>
+
+        <h3 style="font-size: calc(1.05rem * var(--font-scale)); color: var(--primary); margin-top: 1rem;">
+          Tabla de Puntos Registrados en la Curva
+        </h3>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Tubo</th>
+                <th>Concentración c (&mu;g/ml)</th>
+                <th>Absorbancia A (&lambda; actual)</th>
+                <th>Relación A / c</th>
+              </tr>
+            </thead>
+            <tbody id="pointsTableBody">
+              <!-- Se completa dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Parámetro físico fijo: paso óptico de la cubeta en cm
+      const b = 1.0;
+
+      // Absortividad específica máxima a 665 nm (ml * ug^-1 * cm^-1)
+      // Calibrada de modo que 15 ug/ml den A = 0.720 (dentro del rango lineal 0.200 - 0.800)
+      const A_MAX = 0.0480;
+      const LAMBDA_OPT = 665;
+      const SIGMA_LAMBDA = 42;
+
+      // Estado del simulador
+      let wavelength = 665;
+      let standardConc = 10.0;
+      let sampleAbs = 0.480;
+      let registeredConcentrations = [0, 2, 5, 10, 15];
+      let fontScale = 1.0;
+
+      // Referencias al DOM
+      const sliderWavelength = document.getElementById("sliderWavelength");
+      const sliderConc = document.getElementById("sliderConc");
+      const sliderSampleAbs = document.getElementById("sliderSampleAbs");
+
+      const valWavelength = document.getElementById("valWavelength");
+      const valConc = document.getElementById("valConc");
+      const valSampleAbs = document.getElementById("valSampleAbs");
+      const wavelengthFeedback = document.getElementById("wavelengthFeedback");
+
+      const outAlpha = document.getElementById("outAlpha");
+      const outStdAbs = document.getElementById("outStdAbs");
+      const outSampleConc = document.getElementById("outSampleConc");
+      const tubeSwatch = document.getElementById("tubeSwatch");
+      const tubeLabel = document.getElementById("tubeLabel");
+
+      const pointsTableBody = document.getElementById("pointsTableBody");
+      const canvas = document.getElementById("calibrationCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Función que determina la absortividad específica 'a' según la longitud de onda elegida
+      function getSpecificAbsorptivity(lambda) {
+        const diff = lambda - LAMBDA_OPT;
+        const factor = Math.exp(-(diff * diff) / (2 * SIGMA_LAMBDA * SIGMA_LAMBDA));
+        // Mínimo basal muy bajo para evitar división por cero en extremos UV
+        return Math.max(0.0015, A_MAX * factor);
+      }
+
+      // Ecuación estricta de Lambert y Beer: A = a * b * c
+      function calculateAbsorbance(a, bPath, c) {
+        return a * bPath * c;
+      }
+
+      // Despeje directo de la concentración a partir de A = a * b * c  =>  c = A / (a * b)
+      function calculateConcentration(A, a, bPath) {
+        return A / (a * bPath);
+      }
+
+      function updateColorSwatch(absValue) {
+        // Simula la intensidad del complejo verde de orcinol-furfural
+        const intensity = Math.min(1, absValue / 0.8);
+        const r = Math.round(235 - intensity * 195);
+        const g = Math.round(245 - intensity * 115);
+        const bl = Math.round(235 - intensity * 175);
+        tubeSwatch.style.backgroundColor = `rgb(${r}, ${g}, ${bl})`;
+
+        if (absValue < 0.05) {
+          tubeLabel.textContent = "Incoloro / Amarillo tenue";
+        } else if (absValue < 0.35) {
+          tubeLabel.textContent = "Verde claro";
+        } else if (absValue < 0.65) {
+          tubeLabel.textContent = "Verde esmeralda";
+        } else {
+          tubeLabel.textContent = "Verde intenso";
+        }
+      }
+
+      function updateTable(a) {
+        pointsTableBody.innerHTML = "";
+        registeredConcentrations.sort((x, y) => x - y);
+
+        registeredConcentrations.forEach((c, idx) => {
+          const A = calculateAbsorbance(a, b, c);
+          const ratio = c > 0 ? (A / c).toFixed(4) : "—";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${c === 0 ? "Blanco" : "Patrón " + idx}</td>
+            <td>${c.toFixed(1)}</td>
+            <td>${A.toFixed(3)}</td>
+            <td>${ratio}</td>
+          `;
+          pointsTableBody.appendChild(tr);
+        });
+      }
+
+      function drawChart(a) {
+        const styles = getComputedStyle(document.body);
+        const bgCard = styles.getPropertyValue("--bg-card").trim();
+        const gridColor = styles.getPropertyValue("--canvas-grid").trim();
+        const axisColor = styles.getPropertyValue("--canvas-axis").trim();
+        const curveColor = styles.getPropertyValue("--curve-color").trim();
+        const pointStdColor = styles.getPropertyValue("--point-std").trim();
+        const pointSampleColor = styles.getPropertyValue("--point-sample").trim();
+
+        const W = canvas.width;
+        const H = canvas.height;
+        const padLeft = 72;
+        const padRight = 30;
+        const padTop = 28;
+        const padBottom = 56;
+
+        const plotW = W - padLeft - padRight;
+        const plotH = H - padTop - padBottom;
+
+        const maxC = 30;
+        const maxA = 1.5;
+
+        ctx.fillStyle = bgCard;
+        ctx.fillRect(0, 0, W, H);
+
+        const toX = (c) => padLeft + (c / maxC) * plotW;
+        const toY = (A) => padTop + plotH - (Math.min(A, maxA) / maxA) * plotH;
+
+        // Grilla y etiquetas Y (Absorbancia)
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        for (let aTick = 0; aTick <= maxA + 0.001; aTick += 0.3) {
+          const y = toY(aTick);
+          ctx.strokeStyle = gridColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(W - padRight, y);
+          ctx.stroke();
+
+          ctx.fillStyle = axisColor;
+          ctx.fillText(aTick.toFixed(2), padLeft - 10, y);
+        }
+
+        // Grilla y etiquetas X (Concentración)
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let cTick = 0; cTick <= maxC; cTick += 5) {
+          const x = toX(cTick);
+          ctx.strokeStyle = gridColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+
+          ctx.fillStyle = axisColor;
+          ctx.fillText(cTick.toString(), x, padTop + plotH + 10);
+        }
+
+        // Ejes principales
+        ctx.strokeStyle = axisColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, padTop);
+        ctx.lineTo(padLeft, padTop + plotH);
+        ctx.lineTo(W - padRight, padTop + plotH);
+        ctx.stroke();
+
+        // Títulos de ejes
+        ctx.fillStyle = axisColor;
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Concentración de ribosa, c (µg/ml)", padLeft + plotW / 2, H - 22);
+
+        ctx.save();
+        ctx.translate(20, padTop + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("Absorbancia (A)", 0, 0);
+        ctx.restore();
+
+        // Recta de calibrado A = a * b * c
+        ctx.strokeStyle = curveColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        const endA = calculateAbsorbance(a, b, maxC);
+        ctx.lineTo(toX(maxC), toY(endA));
+        ctx.stroke();
+
+        // Puntos patrón registrados
+        registeredConcentrations.forEach((c) => {
+          const A = calculateAbsorbance(a, b, c);
+          if (A <= maxA) {
+            ctx.fillStyle = pointStdColor;
+            ctx.beginPath();
+            ctx.arc(toX(c), toY(A), 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = bgCard;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        });
+
+        // Interpolación de muestra biológica (líneas punteadas + punto)
+        const cSample = calculateConcentration(sampleAbs, a, b);
+        if (cSample <= maxC && sampleAbs <= maxA) {
+          const sx = toX(cSample);
+          const sy = toY(sampleAbs);
+
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = pointSampleColor;
+          ctx.lineWidth = 2;
+
+          // Línea horizontal desde eje Y hasta la recta
+          ctx.beginPath();
+          ctx.moveTo(padLeft, sy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+
+          // Línea vertical desde la recta hasta eje X
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx, padTop + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          // Punto de muestra problema
+          ctx.fillStyle = pointSampleColor;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = bgCard;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function render() {
+        wavelength = parseFloat(sliderWavelength.value);
+        standardConc = parseFloat(sliderConc.value);
+        sampleAbs = parseFloat(sliderSampleAbs.value);
+
+        valWavelength.textContent = `${wavelength} nm`;
+        valConc.textContent = `${standardConc.toFixed(1)} µg/ml`;
+        valSampleAbs.textContent = sampleAbs.toFixed(3);
+
+        const a = getSpecificAbsorptivity(wavelength);
+        const stdAbs = calculateAbsorbance(a, b, standardConc);
+        const sampleConc = calculateConcentration(sampleAbs, a, b);
+
+        outAlpha.textContent = a.toFixed(4);
+        outStdAbs.textContent = stdAbs.toFixed(3);
+
+        if (sampleConc > 30) {
+          outSampleConc.textContent = `${sampleConc.toFixed(2)} µg/ml (Fuera de rango)`;
+        } else {
+          outSampleConc.textContent = `${sampleConc.toFixed(2)} µg/ml`;
+        }
+
+        if (Math.abs(wavelength - LAMBDA_OPT) <= 10) {
+          wavelengthFeedback.className = "wavelength-indicator status-optimal";
+          wavelengthFeedback.textContent = `Longitud de onda óptima (${wavelength} nm). Máxima sensibilidad de la reacción de orcinol (a = ${a.toFixed(4)} ml·µg⁻¹·cm⁻¹).`;
+        } else {
+          wavelengthFeedback.className = "wavelength-indicator status-suboptimal";
+          wavelengthFeedback.textContent = `Longitud de onda subóptima (${wavelength} nm). La absortividad específica desciende a ${a.toFixed(4)} ml·µg⁻¹·cm⁻¹, reduciendo la pendiente de la recta.`;
+        }
+
+        updateColorSwatch(stdAbs);
+        updateTable(a);
+        drawChart(a);
+      }
+
+      // Eventos de deslizadores
+      sliderWavelength.addEventListener("input", render);
+      sliderConc.addEventListener("input", render);
+      sliderSampleAbs.addEventListener("input", render);
+
+      // Botones de gestión de curva
+      document.getElementById("btnAddPoint").addEventListener("click", () => {
+        if (!registeredConcentrations.includes(standardConc)) {
+          registeredConcentrations.push(standardConc);
+          render();
+        }
+      });
+
+      document.getElementById("btnLoadTP").addEventListener("click", () => {
+        registeredConcentrations = [0, 2, 5, 10, 15];
+        render();
+      });
+
+      document.getElementById("btnClearPoints").addEventListener("click", () => {
+        registeredConcentrations = [0];
+        render();
+      });
+
+      // Botón Límites del Modelo
+      const btnLimits = document.getElementById("btnLimits");
+      const limitsPanel = document.getElementById("limitsPanel");
+      btnLimits.addEventListener("click", () => {
+        const isOpen = limitsPanel.classList.toggle("open");
+        btnLimits.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      // Controles de Diseño Universal (Contraste y Tamaño de fuente)
+      const btnContrast = document.getElementById("btnContrast");
+      btnContrast.addEventListener("click", () => {
+        const active = document.body.classList.toggle("high-contrast");
+        btnContrast.setAttribute("aria-pressed", String(active));
+        render();
+      });
+
+      document.getElementById("btnFontInc").addEventListener("click", () => {
+        fontScale = Math.min(1.3, +(fontScale + 0.1).toFixed(2));
+        document.documentElement.style.setProperty("--font-scale", fontScale);
+      });
+
+      document.getElementById("btnFontDec").addEventListener("click", () => {
+        fontScale = Math.max(0.85, +(fontScale - 0.1).toFixed(2));
+        document.documentElement.style.setProperty("--font-scale", fontScale);
+      });
+
+      document.getElementById("btnFontReset").addEventListener("click", () => {
+        fontScale = 1.0;
+        document.documentElement.style.setProperty("--font-scale", fontScale);
+      });
+
+      // Render inicial
+      render();
+    })();
+  </script>
+</body>
+</html>
