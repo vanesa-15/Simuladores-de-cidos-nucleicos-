@@ -1,1 +1,1 @@
-# Simuladores-de-cidos-nucleicos-
+# Simuladores-de-acidos-nucleicos-
